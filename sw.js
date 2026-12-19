@@ -1,0 +1,39 @@
+const V = 'trip-202612190747';
+const FONTS = 'trip-fonts';
+const CORE = ['./', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('trip-') && k !== V && k !== FONTS).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.origin === location.origin) {
+    if (r.mode === 'navigate') {
+      // show the saved copy at once (works offline); fetch a newer one for next time
+      e.respondWith(caches.open(V).then(async c => {
+        const hit = await c.match('./');
+        const net = fetch(r).then(res => { if (res.ok) c.put('./', res.clone()); return res; });
+        if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+        return net;
+      }));
+      return;
+    }
+    e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
+    return;
+  }
+  if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(FONTS).then(async c => {
+      const hit = await c.match(r);
+      if (hit) return hit;
+      const res = await fetch(r);
+      c.put(r, res.clone());
+      return res;
+    }));
+  }
+});
