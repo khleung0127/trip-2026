@@ -1,8 +1,9 @@
-const V = 'trip-202612190747';
+const V = 'trip-202612221254';
 const FONTS = 'trip-fonts';
 const CORE = ['./', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  // 'reload': a new version must come from the site, never from the browser's own cache
+  e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -18,7 +19,7 @@ self.addEventListener('fetch', e => {
       // show the saved copy at once (works offline); fetch a newer one for next time
       e.respondWith(caches.open(V).then(async c => {
         const hit = await c.match('./');
-        const net = fetch(r).then(res => { if (res.ok) c.put('./', res.clone()); return res; });
+        const net = fetch('./', {cache: 'no-cache'}).then(res => { if (res.ok) c.put('./', res.clone()); return res; });
         if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
         return net;
       }));
