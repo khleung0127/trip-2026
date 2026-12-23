@@ -1,4 +1,4 @@
-const V = 'trip-202612221254';
+const V = 'trip-202612230732';
 const FONTS = 'trip-fonts';
 const CORE = ['./', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
