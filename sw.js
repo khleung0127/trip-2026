@@ -1,4 +1,6 @@
-const V = 'trip-202612230844';
+const P = 'trip-';   // each address keeps its saved copy under its own name
+const V = P + '202612230857';
+const HOME = new URL('./', location).pathname;
 const FONTS = 'trip-fonts';
 const CORE = ['./', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
@@ -7,7 +9,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('trip-') && k !== V && k !== FONTS).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k.startsWith(P) && k !== V && k !== FONTS).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
@@ -15,6 +17,11 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin) {
+    if (r.mode === 'navigate' && u.pathname !== HOME && u.pathname !== HOME + 'index.html') {
+      // an address below this folder (a trip with its own folder): the site answers; with no network, show the saved copy
+      e.respondWith(fetch(r).catch(() => caches.open(V).then(c => c.match('./')).then(hit => hit || Response.error())));
+      return;
+    }
     if (r.mode === 'navigate') {
       // show the saved copy at once (works offline); fetch a newer one for next time
       e.respondWith(caches.open(V).then(async c => {
