@@ -1,5 +1,5 @@
 const P = 'osaka-';   // each address keeps its saved copy under its own name
-const V = P + '202612251252';
+const V = P + '202612251504';
 const HOME = new URL('./', location).pathname;
 const FONTS = 'trip-fonts';
 const CORE = ['./', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
